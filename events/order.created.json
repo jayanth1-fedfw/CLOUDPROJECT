@@ -1,0 +1,11 @@
+{
+  "eventType": "order.created",
+  "source": "internship.checkout",
+  "tenantId": "tenant-alpha",
+  "payload": {
+    "orderId": "ORD-1001",
+    "customerId": "CUS-88",
+    "amount": 2499.0,
+    "currency": "INR"
+  }
+}

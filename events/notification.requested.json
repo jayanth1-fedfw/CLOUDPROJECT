@@ -1,0 +1,10 @@
+{
+  "eventType": "notification.requested",
+  "source": "internship.notifications",
+  "tenantId": "tenant-alpha",
+  "payload": {
+    "channel": "email",
+    "recipient": "student@example.com",
+    "template": "ORDER_CONFIRMED"
+  }
+}

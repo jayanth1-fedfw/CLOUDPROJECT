@@ -1,0 +1,319 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Serverless Event Processing Platform for internship capstone projects.
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 30
+    MemorySize: 256
+    Tracing: Active
+    Environment:
+      Variables:
+        APP_NAME: serverless-event-processing-platform
+        EVENT_BUS_NAME: !Ref PlatformEventBus
+        EVENT_TABLE_NAME: !Ref EventAuditTable
+        IDEMPOTENCY_TABLE_NAME: !Ref IdempotencyTable
+        POWERTOOLS_SERVICE_NAME: event-platform
+
+Resources:
+  PlatformApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: prod
+      TracingEnabled: true
+      Cors:
+        AllowMethods: "'OPTIONS,GET,POST'"
+        AllowHeaders: "'Content-Type,Authorization'"
+        AllowOrigin: "'*'"
+
+  PlatformEventBus:
+    Type: AWS::Events::EventBus
+    Properties:
+      Name: internship-event-bus
+
+  EventAuditTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: eventId
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: S
+      KeySchema:
+        - AttributeName: eventId
+          KeyType: HASH
+        - AttributeName: createdAt
+          KeyType: RANGE
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+  IdempotencyTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: idempotencyKey
+          AttributeType: S
+      KeySchema:
+        - AttributeName: idempotencyKey
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: false
+
+  PlatformDeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: platform-dead-letter-queue
+      MessageRetentionPeriod: 1209600
+
+  OrderQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt PlatformDeadLetterQueue.Arn
+        maxReceiveCount: 3
+
+  PaymentQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt PlatformDeadLetterQueue.Arn
+        maxReceiveCount: 3
+
+  InventoryQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt PlatformDeadLetterQueue.Arn
+        maxReceiveCount: 3
+
+  NotificationQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt PlatformDeadLetterQueue.Arn
+        maxReceiveCount: 3
+
+  IngestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: ingest.app.handler
+      Policies:
+        - EventBridgePutEventsPolicy:
+            EventBusName: !Ref PlatformEventBus
+      Events:
+        IngestApi:
+          Type: Api
+          Properties:
+            RestApiId: !Ref PlatformApi
+            Path: /events
+            Method: POST
+
+  AuditFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: audit_api.app.handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref EventAuditTable
+      Events:
+        AuditApi:
+          Type: Api
+          Properties:
+            RestApiId: !Ref PlatformApi
+            Path: /events
+            Method: GET
+
+  DlqReplayFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: dlq_replayer.app.handler
+      Policies:
+        - EventBridgePutEventsPolicy:
+            EventBusName: !Ref PlatformEventBus
+      Events:
+        ReplayApi:
+          Type: Api
+          Properties:
+            RestApiId: !Ref PlatformApi
+            Path: /events/replay
+            Method: POST
+
+  OrderProcessorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: processors.order_processor.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref EventAuditTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref IdempotencyTable
+      Events:
+        OrderQueueEvent:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt OrderQueue.Arn
+            BatchSize: 10
+
+  PaymentProcessorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: processors.payment_processor.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref EventAuditTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref IdempotencyTable
+      Events:
+        PaymentQueueEvent:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt PaymentQueue.Arn
+            BatchSize: 10
+
+  InventoryProcessorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: processors.inventory_processor.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref EventAuditTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref IdempotencyTable
+      Events:
+        InventoryQueueEvent:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt InventoryQueue.Arn
+            BatchSize: 10
+
+  NotificationProcessorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: processors.notification_processor.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref EventAuditTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref IdempotencyTable
+      Events:
+        NotificationQueueEvent:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt NotificationQueue.Arn
+            BatchSize: 10
+
+  OrderRule:
+    Type: AWS::Events::Rule
+    Properties:
+      EventBusName: !Ref PlatformEventBus
+      EventPattern:
+        detail-type:
+          - order.created
+      Targets:
+        - Arn: !GetAtt OrderQueue.Arn
+          Id: OrderQueueTarget
+
+  PaymentRule:
+    Type: AWS::Events::Rule
+    Properties:
+      EventBusName: !Ref PlatformEventBus
+      EventPattern:
+        detail-type:
+          - payment.completed
+      Targets:
+        - Arn: !GetAtt PaymentQueue.Arn
+          Id: PaymentQueueTarget
+
+  InventoryRule:
+    Type: AWS::Events::Rule
+    Properties:
+      EventBusName: !Ref PlatformEventBus
+      EventPattern:
+        detail-type:
+          - inventory.low
+      Targets:
+        - Arn: !GetAtt InventoryQueue.Arn
+          Id: InventoryQueueTarget
+
+  NotificationRule:
+    Type: AWS::Events::Rule
+    Properties:
+      EventBusName: !Ref PlatformEventBus
+      EventPattern:
+        detail-type:
+          - notification.requested
+      Targets:
+        - Arn: !GetAtt NotificationQueue.Arn
+          Id: NotificationQueueTarget
+
+  AllowEventBridgeToOrderQueue:
+    Type: AWS::SQS::QueuePolicy
+    Properties:
+      Queues:
+        - !Ref OrderQueue
+      PolicyDocument:
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: events.amazonaws.com
+            Action: sqs:SendMessage
+            Resource: !GetAtt OrderQueue.Arn
+
+  AllowEventBridgeToPaymentQueue:
+    Type: AWS::SQS::QueuePolicy
+    Properties:
+      Queues:
+        - !Ref PaymentQueue
+      PolicyDocument:
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: events.amazonaws.com
+            Action: sqs:SendMessage
+            Resource: !GetAtt PaymentQueue.Arn
+
+  AllowEventBridgeToInventoryQueue:
+    Type: AWS::SQS::QueuePolicy
+    Properties:
+      Queues:
+        - !Ref InventoryQueue
+      PolicyDocument:
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: events.amazonaws.com
+            Action: sqs:SendMessage
+            Resource: !GetAtt InventoryQueue.Arn
+
+  AllowEventBridgeToNotificationQueue:
+    Type: AWS::SQS::QueuePolicy
+    Properties:
+      Queues:
+        - !Ref NotificationQueue
+      PolicyDocument:
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: events.amazonaws.com
+            Action: sqs:SendMessage
+            Resource: !GetAtt NotificationQueue.Arn
+
+Outputs:
+  ApiUrl:
+    Description: API Gateway endpoint
+    Value: !Sub "https://${PlatformApi}.execute-api.${AWS::Region}.amazonaws.com/prod"
+  EventBusName:
+    Value: !Ref PlatformEventBus
+  DeadLetterQueueUrl:
+    Value: !Ref PlatformDeadLetterQueue

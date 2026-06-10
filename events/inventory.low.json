@@ -1,0 +1,10 @@
+{
+  "eventType": "inventory.low",
+  "source": "internship.inventory",
+  "tenantId": "tenant-alpha",
+  "payload": {
+    "sku": "SKU-LAPTOP-BAG",
+    "remaining": 3,
+    "threshold": 5
+  }
+}

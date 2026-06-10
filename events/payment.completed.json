@@ -1,0 +1,11 @@
+{
+  "eventType": "payment.completed",
+  "source": "internship.payment",
+  "tenantId": "tenant-alpha",
+  "payload": {
+    "paymentId": "PAY-8891",
+    "orderId": "ORD-1001",
+    "status": "SUCCESS",
+    "amount": 2499.0
+  }
+}
