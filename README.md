@@ -1,6 +1,6 @@
 # Serverless Event Processing Platform
 
-Industry-grade capstone project for internship students. This project demonstrates a production-style event-driven architecture using AWS Serverless services: API Gateway, Lambda, EventBridge, SQS, DynamoDB, DLQ handling, idempotency, audit logs, and local simulation.
+Industry-grade capstone project for internship students. This project demonstrates a production-style event-driven architecture using AWS Serverless services and also includes a Render-ready FastAPI backend for live demos.
 
 ## Problem Statement
 
@@ -10,18 +10,18 @@ Modern cloud applications process thousands of asynchronous events: orders, paym
 
 ```mermaid
 flowchart LR
-  Client["Client / Producer"] --> API["API Gateway"]
-  API --> Ingest["Ingest Lambda"]
-  Ingest --> Bus["EventBridge Event Bus"]
-  Bus --> OrderQ["Order SQS Queue"]
-  Bus --> PaymentQ["Payment SQS Queue"]
-  Bus --> InventoryQ["Inventory SQS Queue"]
-  Bus --> NotifyQ["Notification SQS Queue"]
-  OrderQ --> OrderFn["Order Processor Lambda"]
-  PaymentQ --> PaymentFn["Payment Processor Lambda"]
-  InventoryQ --> InventoryFn["Inventory Processor Lambda"]
-  NotifyQ --> NotifyFn["Notification Processor Lambda"]
-  OrderFn --> Audit["DynamoDB Audit Table"]
+  Client["Client / Producer"] --> API["API Gateway / FastAPI"]
+  API --> Ingest["Ingest Handler"]
+  Ingest --> Bus["Event Router"]
+  Bus --> OrderQ["Order Queue"]
+  Bus --> PaymentQ["Payment Queue"]
+  Bus --> InventoryQ["Inventory Queue"]
+  Bus --> NotifyQ["Notification Queue"]
+  OrderQ --> OrderFn["Order Processor"]
+  PaymentQ --> PaymentFn["Payment Processor"]
+  InventoryQ --> InventoryFn["Inventory Processor"]
+  NotifyQ --> NotifyFn["Notification Processor"]
+  OrderFn --> Audit["Audit Store"]
   PaymentFn --> Audit
   InventoryFn --> Audit
   NotifyFn --> Audit
@@ -34,18 +34,21 @@ flowchart LR
 ## Features
 
 - API-based event ingestion with validation.
-- EventBridge rules for event-type routing.
-- SQS buffering for backpressure and retry safety.
-- Lambda processors for orders, payments, inventory, and notifications.
-- DynamoDB audit table for processing history.
-- Idempotency table to avoid duplicate event processing.
-- Dead-letter queue and replay endpoint.
+- EventBridge rules for AWS event-type routing.
+- Render-deployable FastAPI backend for live demos.
+- SQLite audit store for Render demo deployment.
+- SQS buffering and DLQ pattern in AWS SAM template.
+- Processor modules for orders, payments, inventory, and notifications.
+- Idempotency guard to avoid duplicate event processing.
+- Audit logs, metrics, dead-letter inspection, and replay endpoint.
 - Local simulator and unit tests for offline development.
 
 ## Folder Structure
 
 ```text
 .
+├── main.py                       # Render-ready FastAPI backend
+├── render.yaml                   # Render Blueprint
 ├── template.yaml                 # AWS SAM infrastructure
 ├── local_simulator.py            # Offline event flow demo
 ├── events/                       # Sample event payloads
@@ -54,6 +57,7 @@ flowchart LR
 │   ├── processors/               # Business event processors
 │   ├── audit_api/                # Audit query Lambda
 │   ├── dlq_replayer/             # Replay Lambda
+│   ├── runtime/                  # Render runtime persistence
 │   └── shared/                   # Models, AWS clients, idempotency, store
 ├── tests/                        # Unit tests
 └── docs/                         # Architecture, deployment, runbook
@@ -65,6 +69,38 @@ flowchart LR
 python local_simulator.py events/order.created.json
 python -m unittest discover tests
 ```
+
+Run the Render-ready backend locally:
+
+```powershell
+pip install -r requirements.txt
+uvicorn main:app --reload
+```
+
+Open:
+
+- `http://127.0.0.1:8000/docs`
+- `http://127.0.0.1:8000/health`
+
+## Deploy On Render
+
+This project includes `render.yaml`. Render's FastAPI deployment uses:
+
+- Build command: `pip install -r requirements.txt`
+- Start command: `uvicorn main:app --host 0.0.0.0 --port $PORT`
+- Health check path: `/health`
+
+See `docs/RENDER_DEPLOYMENT.md` for complete Render steps.
+
+## Render API Endpoints
+
+- `GET /health`
+- `POST /events`
+- `GET /events`
+- `GET /events/{event_id}`
+- `GET /metrics`
+- `GET /dlq`
+- `POST /events/replay`
 
 ## Deploy With AWS SAM
 
@@ -100,6 +136,6 @@ curl -X POST https://YOUR_API_ID.execute-api.YOUR_REGION.amazonaws.com/prod/even
 - Understand serverless deployment and IAM permissions.
 - Implement reliable async processing with queues and DLQs.
 - Apply idempotency and audit logging.
-- Write testable Lambda code.
+- Write testable backend code.
+- Deploy a backend on Render using a production-style start command.
 - Document production runbooks and deployment steps.
-

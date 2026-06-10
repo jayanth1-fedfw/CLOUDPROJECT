@@ -1,0 +1,47 @@
+# Render Deployment
+
+This repository includes a Render Blueprint file named `render.yaml`.
+
+## Option 1: Deploy From Blueprint
+
+1. Push this repo to GitHub.
+2. Open Render Dashboard.
+3. Select **New +** → **Blueprint**.
+4. Connect `jayanth1-fedfw/CLOUDPROJECT`.
+5. Render reads `render.yaml` and creates the web service.
+
+## Option 2: Manual Web Service
+
+Create a new Render Web Service with:
+
+- Runtime: `Python`
+- Build command: `pip install -r requirements.txt`
+- Start command: `uvicorn main:app --host 0.0.0.0 --port $PORT`
+- Health check path: `/health`
+
+## Test After Deploy
+
+```powershell
+curl https://YOUR-RENDER-URL.onrender.com/health
+curl https://YOUR-RENDER-URL.onrender.com/
+```
+
+Send an event:
+
+```powershell
+curl -X POST https://YOUR-RENDER-URL.onrender.com/events `
+  -H "Content-Type: application/json" `
+  -d @events/order.created.json
+```
+
+Query results:
+
+```powershell
+curl https://YOUR-RENDER-URL.onrender.com/events
+curl https://YOUR-RENDER-URL.onrender.com/metrics
+curl https://YOUR-RENDER-URL.onrender.com/dlq
+```
+
+## Important Note
+
+The Render runtime uses SQLite in `/tmp/event-platform` for a lightweight demo deployment. This is excellent for internship demonstration. For production, use Render PostgreSQL or AWS DynamoDB.
