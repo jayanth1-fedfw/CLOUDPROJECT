@@ -60,11 +60,14 @@ The Blueprint also creates a static dashboard service named `event-platform-dash
 Frontend settings:
 
 - Runtime: `Static`
-- Build command: `cd frontend && npm install && npm run build`
-- Publish directory: `frontend/dist`
+- Root directory: `frontend`
+- Build command: `npm install && npm run build`
+- Publish directory: `dist`
 - Environment variable: `VITE_API_BASE_URL=https://serverless-event-processing-platform.onrender.com`
 
 If Render gives your backend a different public URL, update `VITE_API_BASE_URL` in the frontend service settings and redeploy the static site.
+
+If a static deploy logs `serverless-event-processing-platform@1.0.0 postinstall`, Render is installing dependencies from the repo root. Set **Root Directory** to `frontend` or sync the latest `render.yaml`.
 
 ## Important Note
 

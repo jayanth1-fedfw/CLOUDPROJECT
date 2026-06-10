@@ -4,8 +4,7 @@
   "private": true,
   "description": "Render fallback scripts for the Python FastAPI event processing backend.",
   "scripts": {
-    "postinstall": "python -m pip install -r requirements.txt",
-    "start": "python -m uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000}",
+    "start": "echo \"This repository uses Render Python runtime for backend and frontend/ for static dashboard.\"",
     "test": "python -m unittest discover tests"
   },
   "engines": {

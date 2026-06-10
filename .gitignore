@@ -5,6 +5,7 @@ __pycache__/
 .venv/
 .env
 .render-test-deps/
+.npm-cache/
 frontend/dist/
 frontend/node_modules/
 coverage.xml

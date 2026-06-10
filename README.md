@@ -115,8 +115,9 @@ The `frontend/` folder contains a React + Vite dashboard for:
 
 Deploy it on Render as a Static Site:
 
-- Build command: `cd frontend && npm install && npm run build`
-- Publish directory: `frontend/dist`
+- Root directory: `frontend`
+- Build command: `npm install && npm run build`
+- Publish directory: `dist`
 - Environment variable: `VITE_API_BASE_URL=https://serverless-event-processing-platform.onrender.com`
 
 If your backend Render URL is different, update `VITE_API_BASE_URL` before deploying the frontend.
