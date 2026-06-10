@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Serverless Event Processing Platform</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #08111f;
+        color: #edf5ff;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background:
+          radial-gradient(circle at top left, rgba(56, 189, 248, 0.22), transparent 34rem),
+          radial-gradient(circle at 88% 18%, rgba(129, 140, 248, 0.18), transparent 28rem),
+          #08111f;
+      }
+      main { width: min(1440px, 100%); margin: 0 auto; padding: 32px; display: grid; gap: 24px; }
+      .hero, .panel, .metric {
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        border-radius: 24px;
+        background: rgba(15, 23, 42, 0.78);
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.28);
+      }
+      .hero { display: flex; justify-content: space-between; gap: 24px; padding: 34px; }
+      h1 { margin: 0; max-width: 760px; font-size: clamp(2.3rem, 5vw, 4.8rem); line-height: 0.95; }
+      h2 { margin: 0; }
+      .eyebrow { margin: 0 0 8px; color: #38bdf8; font-size: .75rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+      .hero p { color: #b6c8df; line-height: 1.7; }
+      .status { min-width: 260px; padding: 18px; border: 1px solid rgba(56, 189, 248, .24); border-radius: 18px; background: rgba(2, 6, 23, .46); }
+      .dot { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 99px; background: #f59e0b; box-shadow: 0 0 18px rgba(245, 158, 11, .8); }
+      .dot.ok { background: #22c55e; box-shadow: 0 0 18px rgba(34, 197, 94, .85); }
+      .dot.bad { background: #ef4444; box-shadow: 0 0 18px rgba(239, 68, 68, .85); }
+      .metrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+      .metric { padding: 20px; display: grid; gap: 8px; }
+      .metric span, small { color: #94a3b8; }
+      .metric strong { font-size: 2rem; }
+      .grid { display: grid; grid-template-columns: minmax(360px, .85fr) minmax(520px, 1.15fr); gap: 24px; }
+      .panel { padding: 22px; }
+      .head { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 18px; }
+      button, textarea, select { font: inherit; }
+      button, select {
+        border: 1px solid rgba(148, 163, 184, .24);
+        border-radius: 12px;
+        padding: 10px 14px;
+        color: #e2e8f0;
+        background: rgba(15, 23, 42, .82);
+        cursor: pointer;
+      }
+      button.primary { width: 100%; margin-top: 14px; border: 0; color: #03111f; background: linear-gradient(135deg, #38bdf8, #818cf8); font-weight: 900; }
+      textarea {
+        width: 100%;
+        min-height: 360px;
+        resize: vertical;
+        border: 1px solid rgba(148, 163, 184, .24);
+        border-radius: 16px;
+        padding: 16px;
+        color: #e2e8f0;
+        background: rgba(2, 6, 23, .7);
+      }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { padding: 14px 12px; border-bottom: 1px solid rgba(148, 163, 184, .14); text-align: left; vertical-align: top; }
+      th { color: #93c5fd; font-size: .82rem; text-transform: uppercase; }
+      .badge { display: inline-flex; border-radius: 999px; padding: 5px 9px; color: #dbeafe; background: rgba(148, 163, 184, .18); font-size: .75rem; font-weight: 900; }
+      .badge.processed { color: #bbf7d0; background: rgba(34, 197, 94, .16); }
+      .badge.failed { color: #fecaca; background: rgba(239, 68, 68, .16); }
+      .badge.received { color: #fde68a; background: rgba(245, 158, 11, .16); }
+      .notice { color: #bae6fd; }
+      .dlq-card { display: flex; justify-content: space-between; gap: 16px; padding: 16px; border: 1px solid rgba(239, 68, 68, .24); border-radius: 16px; background: rgba(127, 29, 29, .18); }
+      @media (max-width: 980px) { main { padding: 18px; } .hero, .grid { grid-template-columns: 1fr; flex-direction: column; } .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="hero">
+        <div>
+          <p class="eyebrow">Internship Capstone</p>
+          <h1>Serverless Event Processing Platform</h1>
+          <p>Submit cloud events, audit every result, inspect metrics, and replay failures.</p>
+        </div>
+        <div class="status">
+          <strong><span id="dot" class="dot"></span>Backend <span id="health">checking</span></strong>
+          <small id="api-url"></small>
+        </div>
+      </section>
+
+      <section class="metrics">
+        <article class="metric"><span>Total Events</span><strong id="m-total">0</strong></article>
+        <article class="metric"><span>Processed</span><strong id="m-processed">0</strong></article>
+        <article class="metric"><span>Received</span><strong id="m-received">0</strong></article>
+        <article class="metric"><span>Failed</span><strong id="m-failed">0</strong></article>
+        <article class="metric"><span>DLQ</span><strong id="m-dlq">0</strong></article>
+      </section>
+
+      <section class="grid">
+        <form class="panel" id="event-form">
+          <div class="head">
+            <div><p class="eyebrow">Producer</p><h2>Submit Event</h2></div>
+            <button type="button" id="refresh">Refresh</button>
+          </div>
+          <select id="sample"></select>
+          <textarea id="payload"></textarea>
+          <button class="primary" type="submit">Submit Event</button>
+          <p id="notice" class="notice"></p>
+        </form>
+
+        <section class="panel">
+          <div class="head"><div><p class="eyebrow">Audit</p><h2>Recent Events</h2></div></div>
+          <table>
+            <thead><tr><th>Event</th><th>Status</th><th>Processor</th><th>Message</th></tr></thead>
+            <tbody id="events"><tr><td colspan="4">No events loaded yet.</td></tr></tbody>
+          </table>
+        </section>
+      </section>
+
+      <section class="panel">
+        <div class="head"><div><p class="eyebrow">Recovery</p><h2>Dead Letter Queue</h2></div></div>
+        <div id="dlq">No failed events in DLQ.</div>
+      </section>
+    </main>
+
+    <script>
+      const API_BASE = window.API_BASE_URL || "https://serverless-event-processing-platform.onrender.com";
+      const samples = {
+        "order.created": { eventType: "order.created", source: "frontend.checkout", tenantId: "tenant-alpha", payload: { orderId: "ORD-1001", customerId: "CUS-88", amount: 2499, currency: "INR" } },
+        "payment.completed": { eventType: "payment.completed", source: "frontend.payment", tenantId: "tenant-alpha", payload: { paymentId: "PAY-8891", orderId: "ORD-1001", status: "SUCCESS", amount: 2499 } },
+        "inventory.low": { eventType: "inventory.low", source: "frontend.inventory", tenantId: "tenant-alpha", payload: { sku: "SKU-LAPTOP-BAG", remaining: 3, threshold: 5 } },
+        "notification.requested": { eventType: "notification.requested", source: "frontend.notifications", tenantId: "tenant-alpha", payload: { channel: "email", recipient: "student@example.com", template: "ORDER_CONFIRMED" } }
+      };
+
+      const $ = (id) => document.getElementById(id);
+      $("api-url").textContent = API_BASE;
+      Object.keys(samples).forEach((type) => $("sample").append(new Option(type, type)));
+      $("payload").value = JSON.stringify(samples["order.created"], null, 2);
+      $("sample").addEventListener("change", (event) => {
+        $("payload").value = JSON.stringify(samples[event.target.value], null, 2);
+      });
+      $("refresh").addEventListener("click", refresh);
+      $("event-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        try {
+          const response = await api("/events", { method: "POST", body: JSON.stringify(JSON.parse($("payload").value)) });
+          $("notice").textContent = `Accepted ${response.eventType} with id ${response.eventId}`;
+          await refresh();
+        } catch (error) {
+          $("notice").textContent = error.message;
+        }
+      });
+
+      async function api(path, options = {}) {
+        const response = await fetch(`${API_BASE}${path}`, { headers: { "Content-Type": "application/json" }, ...options });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.detail || data.error || `Request failed: ${response.status}`);
+        return data;
+      }
+
+      async function refresh() {
+        try {
+          const [health, metrics, eventData, dlqData] = await Promise.all([
+            api("/health"), api("/metrics"), api("/events?limit=50"), api("/dlq?limit=50")
+          ]);
+          $("health").textContent = health.status;
+          $("dot").className = `dot ${health.status === "ok" ? "ok" : "bad"}`;
+          $("m-total").textContent = metrics.total || 0;
+          $("m-processed").textContent = metrics.byStatus?.processed || 0;
+          $("m-received").textContent = metrics.byStatus?.received || 0;
+          $("m-failed").textContent = metrics.byStatus?.failed || 0;
+          $("m-dlq").textContent = metrics.dlq || 0;
+          renderEvents(eventData.events || []);
+          renderDlq(dlqData.events || []);
+        } catch (error) {
+          $("health").textContent = "offline";
+          $("dot").className = "dot bad";
+          $("notice").textContent = error.message;
+        }
+      }
+
+      function renderEvents(events) {
+        $("events").innerHTML = events.length
+          ? events.map((event) => `<tr><td><strong>${event.eventType}</strong><small>${event.eventId}</small></td><td><span class="badge ${(event.status || "").toLowerCase()}">${event.status}</span></td><td>${event.processor}</td><td>${event.message}</td></tr>`).join("")
+          : `<tr><td colspan="4">No events yet. Submit a sample event to begin.</td></tr>`;
+      }
+
+      function renderDlq(items) {
+        $("dlq").innerHTML = items.length
+          ? items.map((item) => `<article class="dlq-card"><div><strong>${item.eventType}</strong><small>${item.eventId}</small><p>${item.reason}</p></div><button onclick="replay('${item.eventId}')">Replay</button></article>`).join("")
+          : "No failed events in DLQ.";
+      }
+
+      async function replay(eventId) {
+        await api("/events/replay", { method: "POST", body: JSON.stringify({ eventId }) });
+        await refresh();
+      }
+
+      refresh();
+    </script>
+  </body>
+</html>
