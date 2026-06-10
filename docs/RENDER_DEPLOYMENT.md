@@ -19,6 +19,17 @@ Create a new Render Web Service with:
 - Start command: `uvicorn main:app --host 0.0.0.0 --port $PORT`
 - Health check path: `/health`
 
+If Render shows `Running 'npm run start'`, the service was created as a Node service or kept an old Node start command. Fix the service settings:
+
+1. Open the Render service.
+2. Go to **Settings**.
+3. Set **Runtime** to `Python`.
+4. Set **Build Command** to `pip install -r requirements.txt`.
+5. Set **Start Command** to `uvicorn main:app --host 0.0.0.0 --port $PORT`.
+6. Save and click **Manual Deploy**.
+
+This repo also includes a root `package.json` fallback so accidental `npm run start` delegates to the Python backend, but the recommended Render runtime is still `Python`.
+
 ## Test After Deploy
 
 ```powershell

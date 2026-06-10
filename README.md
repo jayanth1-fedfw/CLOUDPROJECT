@@ -92,6 +92,8 @@ This project includes `render.yaml`. Render's FastAPI deployment uses:
 
 See `docs/RENDER_DEPLOYMENT.md` for complete Render steps.
 
+If Render logs show `npm run start`, change the service Runtime to `Python` and use the commands above. A root `package.json` fallback is included, but Python runtime is the correct deployment mode.
+
 ## Render API Endpoints
 
 - `GET /health`

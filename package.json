@@ -1,0 +1,14 @@
+{
+  "name": "serverless-event-processing-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Render fallback scripts for the Python FastAPI event processing backend.",
+  "scripts": {
+    "postinstall": "python -m pip install -r requirements.txt",
+    "start": "python -m uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000}",
+    "test": "python -m unittest discover tests"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
