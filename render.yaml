@@ -11,3 +11,12 @@ services:
         value: 3.12.6
       - key: DATA_DIR
         value: /tmp/event-platform
+
+  - type: web
+    name: event-platform-dashboard
+    runtime: static
+    buildCommand: cd frontend && npm install && npm run build
+    staticPublishPath: frontend/dist
+    envVars:
+      - key: VITE_API_BASE_URL
+        value: https://serverless-event-processing-platform.onrender.com

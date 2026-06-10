@@ -104,6 +104,23 @@ If Render logs show `npm run start`, change the service Runtime to `Python` and 
 - `GET /dlq`
 - `POST /events/replay`
 
+## Frontend Dashboard
+
+The `frontend/` folder contains a React + Vite dashboard for:
+
+- Submitting sample events.
+- Viewing audit history.
+- Checking metrics.
+- Inspecting and replaying DLQ events.
+
+Deploy it on Render as a Static Site:
+
+- Build command: `cd frontend && npm install && npm run build`
+- Publish directory: `frontend/dist`
+- Environment variable: `VITE_API_BASE_URL=https://serverless-event-processing-platform.onrender.com`
+
+If your backend Render URL is different, update `VITE_API_BASE_URL` before deploying the frontend.
+
 ## Deploy With AWS SAM
 
 Prerequisites:

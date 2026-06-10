@@ -53,6 +53,19 @@ curl https://YOUR-RENDER-URL.onrender.com/metrics
 curl https://YOUR-RENDER-URL.onrender.com/dlq
 ```
 
+## Frontend Static Site
+
+The Blueprint also creates a static dashboard service named `event-platform-dashboard`.
+
+Frontend settings:
+
+- Runtime: `Static`
+- Build command: `cd frontend && npm install && npm run build`
+- Publish directory: `frontend/dist`
+- Environment variable: `VITE_API_BASE_URL=https://serverless-event-processing-platform.onrender.com`
+
+If Render gives your backend a different public URL, update `VITE_API_BASE_URL` in the frontend service settings and redeploy the static site.
+
 ## Important Note
 
 The Render runtime uses SQLite in `/tmp/event-platform` for a lightweight demo deployment. This is excellent for internship demonstration. For production, use Render PostgreSQL or AWS DynamoDB.
